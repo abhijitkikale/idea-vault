@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c1f">
+<meta name="description" content="Idea Vault: speak an idea, the genie files it, find it again later.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Idea Vault</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<header class="top">
+  <img class="avatar" src="img/avatar.jpg" alt="" width="52" height="52">
+  <div class="bubble" id="bubble">Welcome, Master. Rub the lamp when an idea strikes.</div>
+</header>
+
+<main>
+  <!-- LAMP / HOME -->
+  <section id="s-lamp" class="screen active" aria-label="Lamp">
+    <div class="orn"><span>The Cave of Ideas</span></div>
+    <div class="stage" id="stage">
+      <img id="lampImg" src="img/lamp-smoke.jpg" alt="A golden magic lamp with blue smoke" draggable="false">
+      <div class="rubmeter" aria-hidden="true"><i id="rubFill"></i></div>
+      <canvas id="spark" aria-hidden="true"></canvas>
+    </div>
+    <p class="hint">Swipe your finger across the lamp to wake the genie</p>
+    <button class="btn gold" id="rubBtn" type="button">✨ Rub the lamp</button>
+    <div class="stats" id="stats"></div>
+    <div class="row2">
+      <button class="btn ghost" id="pickBtn" type="button">🎲 Genie's pick</button>
+      <button class="btn ghost" id="typeBtn" type="button">⌨️ Type an idea</button>
+    </div>
+  </section>
+
+  <!-- VAULT -->
+  <section id="s-vault" class="screen" aria-label="Vault">
+    <div class="searchbar"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Search your treasure…" autocomplete="off"><span class="wand" aria-hidden="true">🪄</span></div>
+    <div class="chips" id="chips" role="tablist" aria-label="Categories"></div>
+    <div class="filters">
+      <select id="fsub" aria-label="Sub-category"><option value="">All sub-categories</option></select>
+      <select id="fstat" aria-label="Status"><option value="">Any status</option></select>
+      <select id="ftag" aria-label="Tag"><option value="">Any tag</option></select>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="s-set" class="screen" aria-label="Settings">
+    <div class="orn"><span>The Genie's Workshop</span></div>
+
+    <div class="panel">
+      <h2>🔑 AI sorting (optional)</h2>
+      <p class="note">Paste a key from the service you like. It is saved only in this browser and sent only to that service. Without a key, the app sorts by matching words.</p>
+      <label class="tgl"><input type="checkbox" id="aiOn"> Use AI to sort my ideas</label>
+      <label>Service
+        <select id="prov"></select></label>
+      <label>API key
+        <span class="keyrow"><input id="key" type="password" autocomplete="off" placeholder="Paste API key"><button type="button" class="btn ghost sm" id="showKey">Show</button></span></label>
+      <label>Model <input id="model" placeholder="model name"></label>
+      <label id="urlWrap">Endpoint URL <input id="url" placeholder="https://…/v1/chat/completions"></label>
+      <div class="row2"><button class="btn gold sm" id="testAi" type="button">Test key</button><span id="aiMsg" class="note"></span></div>
+      <p class="note">Some services block calls straight from a web page. If a test fails, the app still sorts by words.</p>
+    </div>
+
+    <div class="panel">
+      <h2>🎙️ Voice</h2>
+      <label>Speak in
+        <select id="lang">
+          <option value="en-IN">English (India)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+          <option value="mr-IN">मराठी (Marathi)</option>
+        </select></label>
+      <label class="tgl"><input type="checkbox" id="genieVoice"> Genie speaks aloud</label>
+      <p class="note">Voice typing uses your browser's speech feature (Chrome on Android works best). Chrome sends the audio to Google to turn it into text.</p>
+    </div>
+
+    <div class="panel">
+      <h2>📜 Backup</h2>
+      <div class="row2"><button class="btn gold sm" id="exportBtn" type="button">Export file</button><button class="btn ghost sm" id="importBtn" type="button">Import file</button></div>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <p class="note">Your ideas live only on this device. Export now and then.</p>
+    </div>
+
+    <div class="panel">
+      <h2>🗺️ Categories</h2>
+      <div id="taxo" class="taxo"></div>
+    </div>
+    <p class="foot">Idea Vault · works offline · no account</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button data-tab="vault" type="button"><span class="ic">📚</span><span>Vault</span></button>
+  <button data-tab="lamp" type="button" class="mid" aria-label="Lamp"><svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><use href="#lampIcon"/></svg></button>
+  <button data-tab="set" type="button"><span class="ic">⚙️</span><span>Settings</span></button>
+</nav>
+
+<!-- Genie overlay: shown once per new idea -->
+<div id="genie" class="genie" hidden aria-live="polite">
+  <div class="genie-in">
+    <svg class="gsvg" viewBox="0 0 200 260" aria-hidden="true"><use href="#genieArt"/></svg>
+    <div class="gbubble" id="gtext"></div>
+  </div>
+</div>
+
+<!-- Wish sheet: speak or type -->
+<dialog id="wish" class="sheet">
+  <div class="crest"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><use href="#lampIcon"/></svg></div>
+  <button class="x" id="wishX" type="button" aria-label="Close">✕</button>
+  <h2 id="wishTitle">Tell me your idea</h2>
+  <button class="mic" id="mic" type="button" aria-pressed="false"><span class="micdot"></span><span id="micLbl">Tap to speak</span></button>
+  <textarea id="wishText" placeholder="Speak, or type here…" rows="5"></textarea>
+  <input id="wishUrl" type="url" placeholder="Link (YouTube etc.), optional">
+  <div class="row2"><button class="btn ghost" id="wishCancel" type="button">Not now</button><button class="btn blue" id="wishGo" type="button">Sort it ✨</button></div>
+  <p class="note" id="wishNote"></p>
+</dialog>
+
+<!-- Review sheet: confirm category, also used to edit -->
+<dialog id="review" class="sheet">
+  <button class="x" id="revX" type="button" aria-label="Close">✕</button>
+  <h2 id="revTitle">Where shall I keep it?</h2>
+  <p class="note" id="revHow"></p>
+  <label>Title <input id="rTitle" placeholder="Title"></label>
+  <div class="two"><label>Category <select id="rCat"></select></label><label>Sub-category <select id="rSub"></select></label></div>
+  <div class="two"><label>Status <select id="rStat"></select></label><label>Priority <select id="rPri"><option>Low</option><option selected>Medium</option><option>High</option></select></label></div>
+  <label>Tags <input id="rTags" placeholder="comma, separated"></label>
+  <label>Link <input id="rUrl" type="url" placeholder="https://…"></label>
+  <label>Your words <textarea id="rText" rows="4"></textarea></label>
+  <div class="row2"><button class="btn ghost" id="revDel" type="button" hidden>Delete</button><button class="btn blue" id="revSave" type="button">Grant wish ✨</button></div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<!-- shared art -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#e2a935"/><stop offset="1" stop-color="#9a6a12"/></linearGradient>
+    <linearGradient id="blueg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0ff"/><stop offset="1" stop-color="#2a5bd7"/></linearGradient>
+    <symbol id="lampIcon" viewBox="0 0 64 64">
+      <path d="M6 30 Q12 24 18 27 L40 27 Q50 27 52 36 Q50 46 36 47 L30 47 L34 55 L18 55 L22 47 Q12 44 12 36 Q6 36 4 31 Z" fill="url(#gold)" stroke="#6b4608" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M44 31 Q60 26 58 38 Q56 44 48 42" fill="none" stroke="url(#gold)" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M24 27 Q30 17 36 27Z" fill="url(#gold)" stroke="#6b4608" stroke-width="1"/><circle cx="30" cy="16" r="2.6" fill="#ffe9a0"/>
+      <path d="M6 24 q4 -8 10 -4" fill="none" stroke="#7fe0ff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+    </symbol>
+    <symbol id="genieArt" viewBox="0 0 200 260">
+      <path d="M100 255 C70 225 128 205 90 178 C60 156 76 128 100 118 C124 128 140 156 110 178 C72 205 130 225 100 255Z" fill="url(#blueg)" opacity=".92"/>
+      <ellipse cx="100" cy="112" rx="46" ry="40" fill="url(#blueg)"/>
+      <path d="M70 108 Q100 128 130 108 L136 124 Q100 146 64 124Z" fill="#ffd36b" opacity=".95"/>
+      <circle cx="100" cy="60" r="27" fill="#5fc4ff"/>
+      <path d="M72 52 Q100 14 128 52 Q100 44 72 52Z" fill="#7a3df0"/><path d="M72 52 Q100 60 128 52 L126 60 Q100 68 74 60Z" fill="#ffd36b"/>
+      <circle cx="100" cy="38" r="6" fill="#ff4f6e"/>
+      <circle cx="90" cy="64" r="3.2" fill="#10213a"/><circle cx="110" cy="64" r="3.2" fill="#10213a"/>
+      <path d="M92 76 Q100 82 108 76" stroke="#10213a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M96 84 Q100 98 104 84Z" fill="#2a5bd7"/>
+      <path d="M58 118 Q44 132 70 136 Q86 132 92 126" fill="#5fc4ff" stroke="#2a5bd7" stroke-width="2"/>
+      <path d="M142 118 Q156 132 130 136 Q114 132 108 126" fill="#5fc4ff" stroke="#2a5bd7" stroke-width="2"/>
+      <rect x="52" y="116" width="14" height="6" rx="3" fill="#ffd36b"/><rect x="134" y="116" width="14" height="6" rx="3" fill="#ffd36b"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script src="js/categories.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
