@@ -55,7 +55,7 @@ h2{font-size:18px;color:var(--gold-l);margin-bottom:8px}
 .btn.sm{min-height:40px;padding:6px 14px;font-size:14px}
 .btn.gold{background:linear-gradient(180deg,var(--gold-l),var(--gold) 55%,#c98d1d);color:var(--on-gold);border-color:#ffe9a0;box-shadow:0 0 22px rgba(242,193,78,.35);display:block;width:100%;font-size:17px}
 .btn.gold.sm{display:inline-block;width:auto}
-.btn.blue{background:linear-gradient(180deg,#9be9ff,#46b8ff 55%,#2a7ad7);color:#06223f;border-color:#bff1ff;box-shadow:0 0 20px rgba(95,212,255,.35);flex:1}
+.btn.blue{background:linear-gradient(180deg,#b4efff,#6cc6ff 55%,#4a9ae8);color:#020814;border-color:#bff1ff;box-shadow:0 0 20px rgba(95,212,255,.35);flex:1}
 .btn.ghost{background:rgba(26,30,77,.55)}
 .btn:focus-visible,.tabs button:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .row2{display:flex;gap:10px;margin-top:12px;align-items:center}.row2>.btn{flex:1}
@@ -76,8 +76,7 @@ select,input,textarea{font:inherit;color:var(--text);background:rgba(8,10,28,.7)
 select option{background:#12153a}
 textarea{resize:vertical}
 .count{color:var(--muted);font-size:13px;margin:10px 2px}
-.card{position:relative;background:linear-gradient(180deg,rgba(38,43,102,.78),rgba(18,21,58,.9));border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;overflow:hidden;animation:in .3s var(--ease)}
-.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--g,var(--gold));box-shadow:0 0 14px var(--g,var(--gold))}
+.card{position:relative;background:linear-gradient(180deg,rgba(38,43,102,.78),rgba(18,21,58,.9));border:1px solid color-mix(in srgb,var(--g,var(--gold)) 60%,transparent);border-radius:16px;padding:14px;margin-bottom:12px;overflow:hidden;animation:in .3s var(--ease)}
 .card h3{font:700 17px var(--display);display:flex;gap:8px;align-items:flex-start;padding-left:4px}
 .card .meta{font-size:12px;color:var(--muted);margin:4px 0 0 4px}
 .card p{margin:8px 0 0 4px;color:#d9d6ee;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
