@@ -1,5 +1,9 @@
-@font-face{font-family:"Cinzel";font-style:normal;font-weight:500 800;font-display:swap;src:url("../fonts/cinzel-latin.woff2") format("woff2")}
-@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url("../fonts/plus-jakarta-sans-latin.woff2") format("woff2")}
+@font-face{font-family:"Cinzel Decorative";font-style:normal;font-weight:700;font-display:swap;src:url("../fonts/cinzel-decorative-700.woff2") format("woff2")}
+@font-face{font-family:"Cinzel Decorative";font-style:normal;font-weight:900;font-display:swap;src:url("../fonts/cinzel-decorative-900.woff2") format("woff2")}
+@font-face{font-family:"Macondo Swash Caps";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/macondo-swash-caps-400.woff2") format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/alegreya-sans-400.woff2") format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/alegreya-sans-500.woff2") format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:700;font-display:swap;src:url("../fonts/alegreya-sans-700.woff2") format("woff2")}
 /* Idea Vault: Cave of Wonders. Dark-first, gem colours, gold frames, bottom tab bar with a lamp in the middle.
    Shares tokens with the other apps: ease curve, display/body split, 44px+ touch targets, sheet radius. */
 :root{
@@ -9,14 +13,15 @@
   --teal:#5fd4ff;--on-gold:#2a1a02;
   --line:rgba(242,193,78,.38);
   --ease:cubic-bezier(.23,1,.32,1);
-  --display:"Cinzel","Palatino Linotype",Georgia,serif;
-  --body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
+  --display:"Cinzel Decorative","Palatino Linotype",Georgia,serif;
+  --speech:"Macondo Swash Caps","Cinzel Decorative",Georgia,serif;
+  --body:"Alegreya Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
   --tabs:84px;
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior:none;background:var(--bg);-webkit-text-size-adjust:100%}
-body{min-height:100dvh;background:var(--bg);color:var(--text);font:16px/1.5 var(--body);padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom));position:relative;overflow-x:hidden}
+body{min-height:100dvh;background:var(--bg);color:var(--text);font:18px/1.45 var(--body);padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom));position:relative;overflow-x:hidden}
 .sky{position:fixed;inset:0;z-index:-1;background:
   radial-gradient(ellipse at 50% 0%,rgba(95,212,255,.10),transparent 55%),
   linear-gradient(rgba(8,10,28,.55),rgba(8,10,28,.88)),url("../img/cave.jpg") center/cover no-repeat,var(--bg)}
@@ -29,14 +34,14 @@ body{min-height:100dvh;background:var(--bg);color:var(--text);font:16px/1.5 var(
 main,header.top{max-width:560px;margin:0 auto;padding:0 16px}
 header.top{display:flex;align-items:center;gap:12px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:6px}
 .avatar{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.2),0 0 18px rgba(242,193,78,.35);flex:none;object-fit:cover}
-.bubble{position:relative;flex:1;background:linear-gradient(180deg,rgba(38,43,102,.85),rgba(26,30,77,.85));border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;font-style:italic;color:#F8FAFC;backdrop-filter:blur(6px)}
+.bubble{position:relative;flex:1;background:linear-gradient(180deg,rgba(38,43,102,.85),rgba(26,30,77,.85));border:1px solid var(--line);border-radius:14px;padding:10px 14px;font:400 16px/1.4 var(--speech);color:#F8FAFC;backdrop-filter:blur(6px)}
 .bubble::before{content:"";position:absolute;left:-7px;top:18px;width:12px;height:12px;background:inherit;border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
 h1,h2{font-family:var(--display);font-weight:700}
 h2{font-size:18px;color:#F5B841;letter-spacing:.04em;margin-bottom:8px}
 .screen{display:none;padding-top:8px;animation:in .35s var(--ease)}
 .screen.active{display:block}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.orn{display:flex;align-items:center;gap:10px;margin:10px 0 4px;color:#F5B841;font-family:var(--display);font-size:15px;letter-spacing:.14em;text-transform:uppercase}
+.orn{display:flex;align-items:center;gap:10px;margin:10px 0 4px;color:#F5B841;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 
 /* lamp stage */
@@ -79,7 +84,7 @@ select option{background:#12153a}
 textarea{resize:vertical}
 .count{color:var(--muted);font-size:13px;margin:10px 2px}
 .card{position:relative;background:linear-gradient(180deg,rgba(38,43,102,.78),rgba(18,21,58,.9));border:1px solid color-mix(in srgb,var(--g,var(--gold)) 60%,transparent);border-radius:16px;padding:14px;margin-bottom:12px;overflow:hidden;animation:in .3s var(--ease)}
-.card h3{font:700 16px/1.35 var(--body);display:flex;gap:8px;align-items:flex-start;padding-left:4px}
+.card h3{font:700 18px/1.3 var(--body);display:flex;gap:8px;align-items:flex-start;padding-left:4px}
 .card .meta{font-size:12px;color:var(--muted);margin:4px 0 0 4px}
 .card p{margin:8px 0 0 4px;color:#d9d6ee;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .card a{color:var(--teal);font-size:13px;margin:6px 0 0 4px;display:block;overflow-wrap:anywhere}
@@ -122,7 +127,7 @@ textarea{resize:vertical}
 .gsvg{width:min(52vw,220px);height:auto;filter:drop-shadow(0 0 24px rgba(95,212,255,.7));animation:rise 1s var(--ease) both,bob 3s 1s ease-in-out infinite}
 @keyframes rise{from{transform:translateY(120px) scale(.2);opacity:0}to{transform:none;opacity:1}}
 @keyframes bob{50%{transform:translateY(-10px)}}
-.gbubble{text-align:center;font:italic 600 20px/1.4 var(--body);color:#F8FAFC;background:rgba(26,30,77,.9);border:1px solid var(--gold);border-radius:18px;padding:14px 18px;box-shadow:0 0 28px rgba(242,193,78,.3);animation:in .6s .5s var(--ease) both}
+.gbubble{text-align:center;font:400 22px/1.4 var(--speech);color:#F8FAFC;background:rgba(26,30,77,.9);border:1px solid var(--gold);border-radius:18px;padding:14px 18px;box-shadow:0 0 28px rgba(242,193,78,.3);animation:in .6s .5s var(--ease) both}
 
 /* sheets */
 dialog.sheet{border:1px solid var(--gold);border-radius:20px;background:linear-gradient(180deg,#1b2060,#0f1240);color:var(--text);width:min(520px,94vw);max-height:92dvh;padding:26px 16px 16px;margin:auto;box-shadow:0 0 40px rgba(242,193,78,.25);overflow:auto;position:fixed}
