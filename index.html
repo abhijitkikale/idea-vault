@@ -55,9 +55,10 @@
     <div class="orn"><span>The Genie's Workshop</span></div>
 
     <div class="panel">
-      <h2>🔑 AI sorting (optional)</h2>
-      <p class="note">Paste a key from the service you like. It is saved only in this browser and sent only to that service. Without a key, the app sorts by matching words.</p>
-      <label class="tgl"><input type="checkbox" id="aiOn"> Use AI to sort my ideas</label>
+      <h2>🔑 AI genie (optional)</h2>
+      <p class="note">Paste a key from the service you like. It is saved only in this browser and sent only to that service. Without a key the genie can only listen and sort by matching words. With a key it holds a real two-way conversation, asks you questions, suggests a category and writes a summary. Your words are sent to that service.</p>
+      <label class="tgl"><input type="checkbox" id="aiOn"> Talk with the genie (AI conversation, summary and sorting)</label>
+      <label class="tgl"><input type="checkbox" id="webOn"> Let the genie look things up online (Claude or Gemini only)</label>
       <label>Service
         <select id="prov"></select></label>
       <label>API key
@@ -79,6 +80,10 @@
           <option value="mr-IN">मराठी (Marathi)</option>
         </select></label>
       <label class="tgl"><input type="checkbox" id="genieVoice"> Genie speaks aloud</label>
+      <label>Genie's voice <select id="voiceSel"></select></label>
+      <label>Depth (lower is deeper) <input type="range" id="pitch" min="0.3" max="1.2" step="0.05"></label>
+      <label>Speed <input type="range" id="rate" min="0.7" max="1.2" step="0.05"></label>
+      <div class="row2"><button class="btn gold sm" id="testVoice" type="button">Hear the genie</button></div>
       <p class="note">Voice typing uses your browser's speech feature (Chrome on Android works best). Chrome sends the audio to Google to turn it into text.</p>
     </div>
 
@@ -110,6 +115,18 @@
     <div class="gbubble" id="gtext"></div>
   </div>
 </div>
+
+<!-- Live conversation with the genie -->
+<dialog id="talk" class="sheet">
+  <div class="crest"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><use href="#lampIcon"/></svg></div>
+  <button class="x" id="talkX" type="button" aria-label="Cancel conversation">✕</button>
+  <h2>Speak with the Genie</h2>
+  <div class="status" id="talkStatus" aria-live="polite">Listening…</div>
+  <div class="log" id="talkLog" aria-live="polite"></div>
+  <div class="typed"><input id="talkIn" placeholder="Or type a reply…" autocomplete="off"><button class="btn ghost sm" id="talkSend" type="button">Send</button></div>
+  <div class="row2"><button class="btn ghost" id="talkMic" type="button">🎙️ Talk</button><button class="btn blue" id="talkDone" type="button">Finish &amp; summarize</button></div>
+  <p class="note" id="talkNote"></p>
+</dialog>
 
 <!-- Wish sheet: speak or type -->
 <dialog id="wish" class="sheet">

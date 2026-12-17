@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   let items = load(IKEY, []);
-  let S = Object.assign({ aiOn: false, prov: "gemini", providers: {}, lang: "en-IN", genieVoice: true }, load(SKEY, {}));
+  let S = Object.assign({ aiOn: false, webOn: false, prov: "gemini", providers: {}, lang: "en-IN", genieVoice: true, voiceName: "", pitch: 0.6, rate: 0.9 }, load(SKEY, {}));
   const saveItems = () => localStorage.setItem(IKEY, JSON.stringify(items));
   const saveSet = () => localStorage.setItem(SKEY, JSON.stringify(S));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -21,16 +21,36 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.style.display = "none", 5000);
   }
   const say = txt => { $("bubble").textContent = txt; };
+  /* Genie voice: an adult male voice if the device has one, low pitch, slower pace. */
+  let voices = [];
+  const loadVoices = () => { if ("speechSynthesis" in window) voices = speechSynthesis.getVoices(); };
+  loadVoices(); if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { loadVoices(); fillVoices(); };
+  const MALE = /(david|mark|guy|george|ravi|hemant|james|daniel|alex|fred|christopher|eric|roger|brian|andrew|ryan|liam|prabhat|rishi|male|aaron|thomas|oliver|arthur|ralph|lee)/i;
+  const FEMALE = /(female|zira|samantha|susan|heera|neerja|aria|jenny|hazel|karen|victoria|moira|tessa|fiona|veena|kalpana|google us english|google uk english female|emma|sara|natasha)/i;
+  function pickVoice() {
+    if (!voices.length) return null;
+    const named = voices.find(v => v.name === S.voiceName); if (named) return named;
+    const lang = S.lang.slice(0, 2);
+    const pool = voices.filter(v => v.lang.toLowerCase().startsWith(lang)); const list = pool.length ? pool : voices;
+    const score = v => (MALE.test(v.name) ? 5 : 0) - (FEMALE.test(v.name) ? 6 : 0) + (v.lang === S.lang ? 2 : 0) + (v.localService ? 0 : 1);
+    return list.slice().sort((a, b) => score(b) - score(a))[0];
+  }
   function speak(txt, onend) {
-    if (!S.genieVoice || !("speechSynthesis" in window)) { onend && setTimeout(onend, 2600); return; }
+    if (!S.genieVoice || !("speechSynthesis" in window)) { onend && setTimeout(onend, Math.min(6000, 1200 + txt.length * 45)); return; }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(txt); u.lang = S.lang.startsWith("en") ? S.lang : "en-IN"; u.rate = .95; u.pitch = .85;
-      let done = false; const fin = () => { if (!done) { done = true; onend && onend(); } };
-      u.onend = fin; u.onerror = fin; setTimeout(fin, 5000);
-      speechSynthesis.speak(u);
+      const parts = txt.match(/[^.!?…\n]+[.!?…]*/g) || [txt], v = pickVoice(); let done = false;
+      const fin = () => { if (!done) { done = true; onend && onend(); } };
+      parts.map(x => x.trim()).filter(Boolean).forEach((part, i, arr) => {
+        const u = new SpeechSynthesisUtterance(part); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = S.lang;
+        u.pitch = S.pitch; u.rate = S.rate; u.volume = 1;
+        if (i === arr.length - 1) { u.onend = fin; u.onerror = fin; }
+        speechSynthesis.speak(u);
+      });
+      setTimeout(fin, 30000);
     } catch (e) { onend && onend(); }
   }
+  const stopSpeaking = () => { try { speechSynthesis.cancel(); } catch (e) { } };
 
   /* ---------- tabs ---------- */
   function go(tab) {
@@ -76,10 +96,86 @@
     const line = "Yes Master, what can I do for you today?";
     $("gtext").textContent = line; $("genie").hidden = false; say(line);
     let opened = false;
-    const next = () => { if (opened) return; opened = true; $("genie").hidden = true; busy = false; openWish(true); };
+    const next = () => { if (opened) return; opened = true; $("genie").hidden = true; busy = false; aiReady() ? openTalk() : openWish(true); };
     $("genie").onclick = next;
     speak(line, () => setTimeout(next, 500));
   }
+
+  /* ---------- live conversation with the genie ---------- */
+  const aiReady = () => S.aiOn && !!S.providers[S.prov]?.key;
+  const SRX = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let tMsgs = [], tRec = null, tState = "idle", tQuiet = 0, tCancel = false;
+  const tStatus = (txt, cls) => { const e = $("talkStatus"); e.textContent = txt; e.className = "status " + (cls || ""); };
+  function tAdd(role, text, live) {
+    const d = document.createElement("div"); d.className = "msg " + (role === "assistant" ? "g" : "u") + (live ? " live" : ""); d.textContent = text;
+    $("talkLog").appendChild(d); $("talkLog").scrollTop = 1e6; return d;
+  }
+  function openTalk() {
+    tMsgs = []; tQuiet = 0; tCancel = false; tState = "idle"; $("talkLog").innerHTML = ""; $("talkNote").textContent = ""; $("talkIn").value = "";
+    tAdd("assistant", "Yes Master, what can I do for you today?"); tMsgs.push({ role: "assistant", content: "Yes Master, what can I do for you today?" });
+    $("talk").showModal(); tListen();
+  }
+  function tListen() {
+    if (tCancel || !$("talk").open) return;
+    if (!SRX) { tStatus("Voice typing is not supported here. Type your reply below."); return; }
+    tStatus("Listening…"); tState = "listen"; $("talkMic").textContent = "⏸ Pause";
+    let finalText = "", liveEl = null;
+    tRec = new SRX(); tRec.lang = S.lang; tRec.interimResults = true; tRec.continuous = false;
+    tRec.onresult = ev => {
+      let interim = ""; finalText = "";
+      for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalText += r[0].transcript + " "; else interim += r[0].transcript; }
+      const shown = (finalText + interim).trim(); if (shown) { liveEl = liveEl || tAdd("user", "", true); liveEl.textContent = shown; $("talkLog").scrollTop = 1e6; }
+    };
+    tRec.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { tCancel = true; tState = "idle"; tStatus("Microphone is blocked. Allow it in the site settings, or type below."); } };
+    tRec.onend = () => {
+      if (tCancel || tState !== "listen") { liveEl && liveEl.remove(); return; }
+      const text = finalText.trim();
+      if (text) { liveEl && liveEl.remove(); tUser(text); }
+      else { liveEl && liveEl.remove(); if (++tQuiet < 3) tListen(); else { tState = "idle"; $("talkMic").textContent = "🎙️ Talk"; tStatus("I am here when you are ready. Tap Talk."); } }
+    };
+    try { tRec.start(); } catch (e) { tState = "idle"; }
+  }
+  function tStopRec() { try { tRec && tRec.abort(); } catch (e) { } }
+  const FINISH = /\b(that'?s all|that is all|i'?m done|i am done|finish|finished|save it|save this|summari[sz]e|wrap up|end (the )?(chat|conversation))\b/i;
+  async function tUser(text) {
+    tQuiet = 0; tStopRec(); tState = "think"; tAdd("user", text); tMsgs.push({ role: "user", content: text }); $("talkNote").textContent = "";
+    if (FINISH.test(text) && text.length < 60) { return tFinish(); }
+    tStatus("The genie is thinking…", "think");
+    try {
+      const reply = await window.chatAI(S.prov, S.providers[S.prov], { system: window.GENIE_SYSTEM(), messages: tMsgs, search: S.webOn && !!window.PROVIDERS[S.prov].search, maxTokens: 400 });
+      if (tCancel || !$("talk").open) return;
+      tMsgs.push({ role: "assistant", content: reply }); tAdd("assistant", reply); tStatus("The genie speaks…", "speak"); tState = "speak";
+      speak(reply, () => { if (!tCancel && $("talk").open && tState === "speak") tListen(); });
+    } catch (e) {
+      tMsgs.pop(); tState = "idle"; $("talkMic").textContent = "🎙️ Talk";
+      tStatus("I could not reach the AI."); $("talkNote").textContent = e.message + " (Some services block calls from a web page. Check the key in Settings, or try Gemini or Claude.)";
+    }
+  }
+  async function tFinish() {
+    tCancel = true; tStopRec(); stopSpeaking(); tState = "think";
+    const said = tMsgs.filter(m => m.role === "user").length;
+    if (!said) { $("talk").close(); toast("Nothing to save yet"); return; }
+    tStatus("Writing your summary…", "think");
+    const transcript = tMsgs.map(m => (m.role === "user" ? "Master: " : "Genie: ") + m.content).join("\n");
+    const userText = tMsgs.filter(m => m.role === "user").map(m => m.content).join(" ");
+    let it, how;
+    try {
+      const r = await window.summarizeWithAI(S.prov, S.providers[S.prov], transcript);
+      it = { id: null, title: r.title || firstLine(userText), text: r.summary + (r.next.length ? "\n\nNext steps:\n- " + r.next.join("\n- ") : ""), url: "", cat: r.cat, sub: r.sub, tags: r.tags, status: "New", pri: "Medium" };
+      how = "Summary of our conversation, written by " + window.PROVIDERS[S.prov].label + ". Check it, then confirm.";
+    } catch (e) {
+      const w = window.sortByWords(userText);
+      it = { id: null, title: firstLine(userText), text: userText, url: "", cat: w.cat, sub: w.sub, tags: w.tags, status: "New", pri: "Medium" };
+      how = "The AI summary failed (" + e.message + "). Saved your own words, sorted by matching words.";
+    }
+    $("talk").close(); openReview(it, how);
+  }
+  $("talkSend").onclick = () => { const t = $("talkIn").value.trim(); if (!t) return; $("talkIn").value = ""; stopSpeaking(); tState = "think"; tUser(t); };
+  $("talkIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("talkSend").click(); } });
+  $("talkMic").onclick = () => { if (tState === "listen") { tState = "idle"; tStopRec(); $("talkMic").textContent = "🎙️ Talk"; tStatus("Paused. Tap Talk to continue."); } else { stopSpeaking(); tCancel = false; tQuiet = 0; tListen(); } };
+  $("talkDone").onclick = tFinish;
+  $("talkX").onclick = () => { tCancel = true; tStopRec(); stopSpeaking(); $("talk").close(); toast("Conversation discarded"); };
+  $("talk").addEventListener("cancel", () => { tCancel = true; tStopRec(); stopSpeaking(); });
 
   /* ---------- wish sheet: speak or type ---------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -111,7 +207,7 @@
   $("typeBtn").onclick = () => openWish(false);
 
   /* ---------- sorting ---------- */
-  const firstLine = t => { const s = t.replace(/\s+/g, " ").trim(); const cut = s.split(/[.!?]\s/)[0]; return (cut.length > 70 ? cut.slice(0, 67) + "…" : cut) || "Untitled idea"; };
+  function firstLine(t) { const s = t.replace(/\s+/g, " ").trim(); const cut = s.split(/[.!?]\s/)[0]; return (cut.length > 70 ? cut.slice(0, 67) + "…" : cut) || "Untitled idea"; }
   $("wishGo").onclick = async () => {
     stopMic();
     const text = $("wishText").value.trim(), url = $("wishUrl").value.trim();
@@ -219,9 +315,20 @@
     $("url").value = c.url || ""; $("url").placeholder = p.url || "https://…/v1/chat/completions"; $("urlWrap").style.display = S.prov === "custom" ? "block" : "none";
   }
   $("prov").innerHTML = Object.entries(window.PROVIDERS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("");
-  $("prov").value = S.prov; $("aiOn").checked = S.aiOn; $("lang").value = S.lang; $("genieVoice").checked = S.genieVoice; showProv();
+  $("prov").value = S.prov; $("aiOn").checked = S.aiOn; $("webOn").checked = S.webOn; $("pitch").value = S.pitch; $("rate").value = S.rate; $("lang").value = S.lang; $("genieVoice").checked = S.genieVoice; showProv();
   $("prov").onchange = () => { S.prov = $("prov").value; saveSet(); showProv(); };
   $("aiOn").onchange = () => { S.aiOn = $("aiOn").checked; saveSet(); };
+  $("webOn").onchange = () => { S.webOn = $("webOn").checked; saveSet(); };
+  $("pitch").oninput = () => { S.pitch = +$("pitch").value; saveSet(); };
+  $("rate").oninput = () => { S.rate = +$("rate").value; saveSet(); };
+  $("voiceSel").onchange = () => { S.voiceName = $("voiceSel").value; saveSet(); };
+  $("testVoice").onclick = () => speak("Yes Master. I have guarded this treasure for a thousand years. Tell me, what idea shall we keep tonight?");
+  function fillVoices() {
+    const list = voices.filter(v => /^(en|hi|mr)/i.test(v.lang));
+    $("voiceSel").innerHTML = '<option value="">Automatic (deep male if available)</option>' + list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+    $("voiceSel").value = S.voiceName;
+  }
+  fillVoices();
   $("lang").onchange = () => { S.lang = $("lang").value; saveSet(); };
   $("genieVoice").onchange = () => { S.genieVoice = $("genieVoice").checked; saveSet(); };
   ["key", "model", "url"].forEach(id => $(id).addEventListener("input", () => { provCfg()[id] = $(id).value.trim(); saveSet(); }));

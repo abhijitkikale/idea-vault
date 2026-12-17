@@ -147,3 +147,14 @@ dialog.sheet[open]{animation:in .3s var(--ease)}
 #toast{position:fixed;left:50%;bottom:calc(var(--tabs) + 16px);transform:translateX(-50%);background:#1b2060;border:1px solid var(--gold);color:var(--gold-l);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw}
 #toast button{margin-left:12px;min-height:32px;padding:2px 12px;border-radius:8px;border:1px solid var(--gold);background:none;color:var(--gold-l);font:inherit}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* conversation */
+.status{text-align:center;font:500 15px var(--body);color:var(--teal);margin:6px 0 8px;min-height:22px}
+.status.speak{color:var(--gold-l)}.status.think{color:var(--muted)}
+.log{max-height:38dvh;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.msg{max-width:88%;padding:9px 13px;border-radius:14px;font-size:16px;overflow-wrap:anywhere;animation:in .25s var(--ease)}
+.msg.g{align-self:flex-start;background:rgba(38,43,102,.9);border:1px solid var(--line);color:#F8FAFC;font-family:var(--speech)}
+.msg.u{align-self:flex-end;background:rgba(95,212,255,.14);border:1px solid rgba(95,212,255,.35)}
+.msg.live{opacity:.65;font-style:italic}
+.typed{display:flex;gap:8px;margin-top:10px}.typed input{margin:0}
+input[type=range]{min-height:34px;padding:0;accent-color:var(--gold);background:none;border:0}

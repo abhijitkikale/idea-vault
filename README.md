@@ -6,6 +6,7 @@ No account, no server, no ads. Everything is stored in your own browser. Plain H
 
 ## How it works
 - **Rub the lamp** (swipe over it, or tap the button). The genie greets you once for each new idea.
+- **Live conversation (with an AI key).** The genie talks back in a deep voice, asks one question at a time, suggests a category and sub-category, offers ideas and facts (and can search online with Claude or Gemini), and when you say "that's all" it writes a summary for you to confirm.
 - **Speak or type.** Voice typing uses the browser's speech feature (best in Chrome). Choose English, Hindi or Marathi in Settings.
 - **Auto-sorting.** By default the app matches words against a category map. Optionally add an API key and let an AI model sort and title the idea.
 - **Confirm.** You see the suggested category, sub-category, tags and title, change anything, then "Grant wish".
