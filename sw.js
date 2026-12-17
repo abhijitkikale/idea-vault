@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION when files change. */
-const VERSION = "idea-vault-v5";
+const VERSION = "idea-vault-v6";
 const FILES = ["./", "index.html", "css/app.css", "js/app.js", "js/ai.js", "js/categories.js", "manifest.webmanifest",
   "img/cave.jpg", "img/lamp-smoke.jpg", "img/chest.jpg", "img/avatar.jpg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "fonts/cinzel-decorative-700.woff2", "fonts/cinzel-decorative-900.woff2", "fonts/macondo-swash-caps-400.woff2", "fonts/alegreya-sans-400.woff2", "fonts/alegreya-sans-500.woff2", "fonts/alegreya-sans-700.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });

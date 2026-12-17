@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   let items = load(IKEY, []);
-  let S = Object.assign({ aiOn: false, webOn: false, prov: "gemini", providers: {}, lang: "en-IN", genieVoice: true, voiceName: "", pitch: 0.6, rate: 0.9 }, load(SKEY, {}));
+  let S = Object.assign({ aiOn: false, webOn: false, prov: "gemini", providers: {}, lang: "en-IN", genieVoice: true, voiceName: "", pitch: 0.6, rate: 0.9, engine: "browser", cloudVoice: {}, oaKey: "" }, load(SKEY, {}));
   const saveItems = () => localStorage.setItem(IKEY, JSON.stringify(items));
   const saveSet = () => localStorage.setItem(SKEY, JSON.stringify(S));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -35,7 +35,7 @@
     const score = v => (MALE.test(v.name) ? 5 : 0) - (FEMALE.test(v.name) ? 6 : 0) + (v.lang === S.lang ? 2 : 0) + (v.localService ? 0 : 1);
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }
-  function speak(txt, onend) {
+  function speakBrowser(txt, onend) {
     if (!S.genieVoice || !("speechSynthesis" in window)) { onend && setTimeout(onend, Math.min(6000, 1200 + txt.length * 45)); return; }
     try {
       speechSynthesis.cancel();
@@ -50,7 +50,50 @@
       setTimeout(fin, 30000);
     } catch (e) { onend && onend(); }
   }
-  const stopSpeaking = () => { try { speechSynthesis.cancel(); } catch (e) { } };
+  const stopSpeaking = () => { try { speechSynthesis.cancel(); } catch (e) { } try { audioEl && audioEl.pause(); } catch (e) { } };
+  /* Natural voices from an AI service (needs a key). Falls back to the browser voice if the call fails. */
+  const CLOUD = {
+    gemini: { label: "Gemini", voices: ["Charon", "Algenib", "Alnilam", "Orus", "Gacrux", "Rasalgethi"], def: "Charon" },
+    openai: { label: "OpenAI", voices: ["onyx", "echo", "ash", "ballad", "sage"], def: "onyx" }
+  };
+  let audioEl = null, cloudWarned = false;
+  const b64 = a => Uint8Array.from(atob(a), c => c.charCodeAt(0));
+  function pcmToWav(pcm, rate) {
+    const h = new DataView(new ArrayBuffer(44)), w = (o, t) => [...t].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); h.setUint32(4, 36 + pcm.length, true); w(8, "WAVEfmt "); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
+    h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, "data"); h.setUint32(40, pcm.length, true);
+    return new Blob([h, pcm], { type: "audio/wav" });
+  }
+  async function cloudAudio(txt) {
+    const voice = S.cloudVoice[S.engine] || CLOUD[S.engine].def;
+    if (S.engine === "gemini") {
+      const key = S.providers.gemini?.key; if (!key) throw new Error("Add your Gemini key above");
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Say this in a deep, slow, calm, authoritative adult male voice, like an ancient wise genie: " + txt }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+      const d = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData; if (!d) throw new Error("No audio returned");
+      const rate = +(/rate=(\d+)/.exec(d.mimeType || "") || [0, 24000])[1];
+      return URL.createObjectURL(pcmToWav(b64(d.data), rate));
+    }
+    if (!S.oaKey) throw new Error("Add your OpenAI key");
+    const r = await fetch("https://api.openai.com/v1/audio/speech", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + S.oaKey },
+      body: JSON.stringify({ model: "gpt-4o-mini-tts", voice, input: txt, instructions: "Speak in a deep, slow, calm, authoritative adult male voice, like an ancient wise genie.", response_format: "mp3" }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || r.status); }
+    return URL.createObjectURL(await r.blob());
+  }
+  function speak(txt, onend) {
+    if (!S.genieVoice) return speakBrowser(txt, onend);
+    if (S.engine === "browser" || !CLOUD[S.engine]) return speakBrowser(txt, onend);
+    let done = false; const fin = () => { if (!done) { done = true; onend && onend(); } };
+    cloudAudio(txt).then(url => {
+      stopSpeaking(); audioEl = new Audio(url); audioEl.onended = () => { URL.revokeObjectURL(url); fin(); }; audioEl.onerror = fin;
+      return audioEl.play();
+    }).catch(e => {
+      if (!cloudWarned) { cloudWarned = true; toast("Natural voice failed: " + e.message + ". Using the browser voice."); }
+      speakBrowser(txt, fin);
+    });
+  }
+
 
   /* ---------- tabs ---------- */
   function go(tab) {
@@ -322,6 +365,14 @@
   $("pitch").oninput = () => { S.pitch = +$("pitch").value; saveSet(); };
   $("rate").oninput = () => { S.rate = +$("rate").value; saveSet(); };
   $("voiceSel").onchange = () => { S.voiceName = $("voiceSel").value; saveSet(); };
+  $("engine").onchange = () => { S.engine = $("engine").value; cloudWarned = false; saveSet(); showEngine(); };
+  $("cloudVoice").onchange = () => { S.cloudVoice[S.engine] = $("cloudVoice").value; saveSet(); };
+  $("oaKey").addEventListener("input", () => { S.oaKey = $("oaKey").value.trim(); saveSet(); });
+  function showEngine() {
+    const c = CLOUD[S.engine]; $("cvWrap").style.display = c ? "block" : "none"; $("oaWrap").style.display = S.engine === "openai" ? "block" : "none"; $("bvWrap").style.display = c ? "none" : "block";
+    if (c) { $("cloudVoice").innerHTML = c.voices.map(v => `<option>${v}</option>`).join(""); $("cloudVoice").value = S.cloudVoice[S.engine] || c.def; }
+  }
+  $("engine").value = S.engine; $("oaKey").value = S.oaKey; showEngine();
   $("testVoice").onclick = () => speak("Yes Master. I have guarded this treasure for a thousand years. Tell me, what idea shall we keep tonight?");
   function fillVoices() {
     const list = voices.filter(v => /^(en|hi|mr)/i.test(v.lang));

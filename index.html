@@ -80,7 +80,11 @@
           <option value="mr-IN">मराठी (Marathi)</option>
         </select></label>
       <label class="tgl"><input type="checkbox" id="genieVoice"> Genie speaks aloud</label>
-      <label>Genie's voice <select id="voiceSel"></select></label>
+      <label>Voice engine
+        <select id="engine"><option value="browser">Browser voice (free, sounds robotic)</option><option value="gemini">Gemini voice (natural, uses your Gemini key)</option><option value="openai">OpenAI voice (natural, needs an OpenAI key)</option></select></label>
+      <label id="cvWrap">Natural voice <select id="cloudVoice"></select></label>
+      <label id="oaWrap">OpenAI key (voice only) <input id="oaKey" type="password" autocomplete="off" placeholder="sk-…"></label>
+      <label id="bvWrap">Browser voice <select id="voiceSel"></select></label>
       <label>Depth (lower is deeper) <input type="range" id="pitch" min="0.3" max="1.2" step="0.05"></label>
       <label>Speed <input type="range" id="rate" min="0.7" max="1.2" step="0.05"></label>
       <div class="row2"><button class="btn gold sm" id="testVoice" type="button">Hear the genie</button></div>
